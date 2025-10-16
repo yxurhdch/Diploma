@@ -60,3 +60,4 @@ class YAMLImportService:
 			'product_infos_upserted': updated_infos,
 		}
 
+

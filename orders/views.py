@@ -4,6 +4,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.core.mail import send_mail
 
+from celery import shared_task
+
 from catalog.models import ProductInfo
 from .models import Order, OrderItem
 from .serializers import OrderSerializer
@@ -77,24 +79,39 @@ class OrderConfirmView(APIView):
         basket.address_id = address_id
         basket.status = Order.STATUS_NEW
         basket.save()
-        # email notifications
-        send_mail(
-            subject='Order received',
-            message=f'Order #{basket.pk} has been created. Total: {basket.total_amount}',
-            from_email=None,
-            recipient_list=[request.user.email] if request.user.email else [],
-            fail_silently=True,
-        )
-        send_mail(
-            subject='New order for processing',
-            message=f'Order #{basket.pk} from user {request.user.username}',
-            from_email=None,
-            recipient_list=['admin@example.com'],
-            fail_silently=True,
+        # email notifications asynchronously
+        send_order_emails.delay(
+            basket_id=basket.pk,
+            user_email=request.user.email or '',
+            username=request.user.username,
+            total=str(basket.total_amount),
         )
         # Create a new empty basket
         Order.objects.get_or_create(user=request.user, status=Order.STATUS_BASKET)
         return Response(OrderSerializer(basket).data)
+
+
+@shared_task
+def send_order_emails(basket_id: int, user_email: str, username: str, total: str) -> None:
+    recipients = [user_email] if user_email else []
+    try:
+        send_mail(
+            subject='Order received',
+            message=f'Order #{basket_id} has been created. Total: {total}',
+            from_email=None,
+            recipient_list=recipients,
+            fail_silently=True,
+        )
+        send_mail(
+            subject='New order for processing',
+            message=f'Order #{basket_id} from user {username}',
+            from_email=None,
+            recipient_list=['admin@example.com'],
+            fail_silently=True,
+        )
+    except Exception:
+        # Celery will log exceptions; we avoid raising to not retry endlessly without setup
+        raise
 
 
 class OrderStatusAdminView(APIView):

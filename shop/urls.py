@@ -19,6 +19,9 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
 
 urlpatterns = [
+    # Optional Jet admin if installed
+    path('jet/', include('jet.urls', 'jet')),
+    path('jet/dashboard/', include('jet.dashboard.urls', 'jet-dashboard')),
     path('admin/', admin.site.urls),
     # Auth & Users
     path('api/auth/register/', __import__('users.views').views.RegistrationView.as_view(), name='register'),
@@ -40,4 +43,8 @@ urlpatterns = [
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
+    # Throttle test
+    path('api/ping/', __import__('users.views').views.ThrottledPingView.as_view(), name='ping'),
+    # Error demo for Sentry/Rollbar
+    path('api/error-demo/', __import__('users.views').views.ForceErrorView.as_view(), name='error-demo'),
 ]

@@ -1,16 +1,20 @@
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, generics, permissions
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import cache_page
 
 from .models import Category, Product, ProductInfo
 from .serializers import CategorySerializer, ProductInfoSerializer, ProductSerializer
 
 
+@method_decorator(cache_page(60), name='dispatch')
 class CategoryListView(generics.ListAPIView):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
     permission_classes = [permissions.AllowAny]
 
 
+@method_decorator(cache_page(60), name='dispatch')
 class ProductListView(generics.ListAPIView):
     queryset = Product.objects.select_related('category').all()
     serializer_class = ProductSerializer
@@ -26,6 +30,7 @@ class ProductDetailView(generics.RetrieveAPIView):
     permission_classes = [permissions.AllowAny]
 
 
+@method_decorator(cache_page(60), name='dispatch')
 class ProductInfoListView(generics.ListAPIView):
     queryset = ProductInfo.objects.select_related('product', 'shop').all()
     serializer_class = ProductInfoSerializer
