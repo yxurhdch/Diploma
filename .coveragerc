@@ -1,0 +1,15 @@
+[run]
+branch = True
+source =
+    catalog
+    orders
+    users
+    importers
+
+[report]
+skip_empty = True
+show_missing = True
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.: 
+
